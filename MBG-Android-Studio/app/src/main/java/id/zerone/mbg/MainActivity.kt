@@ -104,6 +104,35 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                 } catch (e: Exception) { false }
             }
 
+            override fun onJsPrompt(view: WebView?, url: String?, message: String?, defaultValue: String?, result: android.webkit.JsPromptResult?): Boolean {
+                return try {
+                    val density = resources.displayMetrics.density
+                    val input = android.widget.EditText(this@MainActivity).apply {
+                        setText(defaultValue ?: "")
+                        setSelection(text.length)
+                        isSingleLine = true
+                    }
+                    val box = android.widget.FrameLayout(this@MainActivity).apply {
+                        val padH = (24 * density).toInt()
+                        setPadding(padH, (8 * density).toInt(), padH, 0)
+                        addView(input)
+                    }
+                    val dialog = android.app.AlertDialog.Builder(this@MainActivity)
+                        .setMessage(message ?: "")
+                        .setView(box)
+                        .setPositiveButton("OKE") { _, _ -> result?.confirm(input.text.toString()) }
+                        .setNegativeButton("BATAL") { _, _ -> result?.cancel() }
+                        .setOnCancelListener { result?.cancel() }
+                        .create()
+                    dialog.setOnShowListener {
+                        input.requestFocus()
+                        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+                    }
+                    dialog.show()
+                    true
+                } catch (e: Exception) { false }
+            }
+
             override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult?): Boolean {
                 return try {
                     android.app.AlertDialog.Builder(this@MainActivity)
@@ -359,19 +388,23 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                         val pNotes = tp(9f, false, dark, android.graphics.Paint.Align.LEFT)
                         for (nl in notesLines) { txt(nl, M, ny, pNotes); ny += 12f }
                     }
-                    val totals = listOf(
-                        "Subtotal" to root.optString("subtotal"),
-                        "Diskon" to root.optString("discount"),
-                        "Total Tagihan" to root.optString("total"),
-                        "Sudah Dibayar" to root.optString("paid")
-                    )
+                    val disc = root.optString("discount")
+                    val rem = root.optString("remaining")
+                    val hasDisc = disc.isNotBlank() && disc != "Rp 0"
+                    val hasRem = rem.isNotBlank() && rem != "Rp 0"
+                    val totals = mutableListOf<Pair<String, String>>()
+                    if (hasDisc) { totals += "Subtotal" to root.optString("subtotal"); totals += "Diskon" to disc }
+                    totals += "Total Tagihan" to root.optString("total")
+                    if (hasRem) totals += "Sudah Dibayar" to root.optString("paid")
                     var ty = totalsTop + 11f
                     val pLab = tp(9.5f, false, gray, android.graphics.Paint.Align.LEFT)
                     val pVal = tp(9.5f, true, dark, android.graphics.Paint.Align.RIGHT)
                     for ((k, v) in totals) { txt(k, 330f, ty, pLab); txt(v, R, ty, pVal); ty += 16f }
-                    fill(dark, 330f, ty - 11f, R, ty + 13f)
-                    txt("Sisa Tagihan", 338f, ty + 5f, tp(9.5f, true, android.graphics.Color.WHITE, android.graphics.Paint.Align.LEFT))
-                    txt(root.optString("remaining"), R - 8f, ty + 5f, tp(9.5f, true, android.graphics.Color.WHITE, android.graphics.Paint.Align.RIGHT))
+                    if (hasRem) {
+                        fill(dark, 330f, ty - 11f, R, ty + 13f)
+                        txt("Sisa Tagihan", 338f, ty + 5f, tp(9.5f, true, android.graphics.Color.WHITE, android.graphics.Paint.Align.LEFT))
+                        txt(rem, R - 8f, ty + 5f, tp(9.5f, true, android.graphics.Color.WHITE, android.graphics.Paint.Align.RIGHT))
+                    }
                     txt("Tanda terima", M, footTop, tp(9.5f, true, dark, android.graphics.Paint.Align.LEFT))
                     txt(root.optString("customer"), M, footTop + 78f, tp(10f, true, dark, android.graphics.Paint.Align.LEFT))
                     val fc = R - 95f
