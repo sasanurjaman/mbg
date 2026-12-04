@@ -353,7 +353,6 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
                     val meta = listOf(
                         "TAGIHAN" to root.optString("number"),
                         "TANGGAL" to root.optString("date"),
-                        "BATAS WAKTU" to root.optString("due"),
                         "MATA UANG" to "IDR"
                     )
                     var my = 114f
